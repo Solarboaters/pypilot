@@ -45,6 +45,7 @@ except Exception:
 
 STALE_TIMEOUT = 1.0    # seconds without a valid sample -> stream considered dead
 MAX_QUEUED = 400       # backlog bound when the consumer is slow (4 s @ 100 Hz)
+MAX_LINE_BYTES = 1024  # ample room for eleven ASCII numeric fields
 
 # sanity limits, lines with values outside are rejected as corruption
 MAX_ACCEL = 4.0        # g
@@ -128,6 +129,7 @@ class IMUSerialReader(object):
 
             self._open_error = ''
             pending = b''
+            discard_line = False
             last_line = time.monotonic()
             try:
                 while self._running:
@@ -152,13 +154,25 @@ class IMUSerialReader(object):
                         continue
 
                     last_line = time.monotonic()
+                    if discard_line:
+                        newline = chunk.find(b'\n')
+                        if newline < 0:
+                            continue
+                        chunk = chunk[newline + 1:]
+                        discard_line = False
                     pending += chunk
                     while b'\n' in pending:
                         line, pending = pending.split(b'\n', 1)
+                        if len(line) > MAX_LINE_BYTES:
+                            continue
                         text = line.decode('ascii', 'replace').strip()
                         if text:
                             self._open_error = ''
                             self._handle(text)
+                    if len(pending) > MAX_LINE_BYTES:
+                        # Drop the entire corrupted frame, including its suffix.
+                        pending = b''
+                        discard_line = True
             except Exception as e:
                 self._open_error = str(e)
             finally:
