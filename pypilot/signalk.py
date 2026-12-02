@@ -590,7 +590,9 @@ class signalk(object):
                     self.signalk_last_msg_time[path] = timestamp
                     
     def update_sensor_source(self, sensor, source):
-        priority = source_priority[source]
+        # BoatIMU's local source is not a transport in source_priority.
+        # Keep local IMU output enabled without subscribing to remote IMU data.
+        priority = 0 if sensor == 'imu' and source == 'local' else source_priority[source]
         watch = priority < signalk_priority # translate from pypilot -> signalk
         if watch:
             watch = self.period.value
