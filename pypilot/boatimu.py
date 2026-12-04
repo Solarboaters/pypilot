@@ -67,8 +67,8 @@ class IMU:
         # external serial (USB) IMU injection, see imuserial.py
         self.injection = self.client.register(BooleanProperty('imu.injection', False, persistent=True))
         self.injection_port = self.client.register(Property('imu.serial_port', '/dev/ttyACM0', persistent=True))
-        self.injection_baud = self.client.register(EnumProperty('imu.serial_baud', 115200, [9600, 57600, 115200, 230400, 460800, 921600]))
-        self.injection_sample_rate = self.client.register(EnumProperty('imu.serial_sample_rate', 100, [20, 25, 50, 100, 200]))
+        self.injection_baud = self.client.register(EnumProperty('imu.serial_baud', 115200, [9600, 57600, 115200, 230400, 460800, 921600], persistent=True))
+        self.injection_sample_rate = self.client.register(EnumProperty('imu.serial_sample_rate', 100, [20, 25, 50, 100, 200], persistent=True))
         self.injection_mode = False
         self.serial_reader = False
         self._last_serial_error = ''
